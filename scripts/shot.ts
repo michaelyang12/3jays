@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, type Browser } from 'playwright-core'
 import { fail, readBrief } from './brief'
+import { hasNotes, measureScene, printSummary } from './measure'
 import { pendingDir, snapshot } from './rounds'
 
 const DEV_URL = 'http://localhost:5173'
@@ -166,6 +167,14 @@ export async function freeze(name: string, section: string | null, wanted: strin
       build: await runGate('build'),
       console: result.status === 'ready' && result.problems.length === 0,
     },
+  }
+  if (!section && !layout && hasNotes(name) && result.status === 'ready') {
+    const summary = await measureScene(name, { outDir: join(shots, 'measure') }).catch((error: Error) => {
+      console.log(`measure failed: ${error.message}`)
+      return null
+    })
+    if (summary) printSummary(summary)
+    record.gates.measure = summary?.pass ?? false
   }
   await Bun.write(join(shots, 'freeze.json'), JSON.stringify(record, null, 2) + '\n')
   return { record, result, stale }

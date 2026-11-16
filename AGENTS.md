@@ -20,6 +20,9 @@ bun run score <name> --change "<what this round changed>"   # score the frozen r
 bun run restore <name> <round> [--force]   # copy a scored round's files back over the scene
 bun run fork <source> <name>   # copy a scene without refs, shots, rounds, scores or reviews, for a variant
 bun run layout <name> [--layout <id,id>] [--svg]   # headless layout checks and floor metrics from params.ts `layoutSpec`; --svg writes shots/plan-<id>.png
+bun run measure <name> [--view <id,id>] [--fit] [--solve]   # measure the render against marks on the reference photos (measure/); --fit fits each photo's camera; --solve refits all cameras and item moves together; overlays in shots/measure/
+bun run measure <name> --grid <view> [--render] [--photo refs/<file>] [--crop u0,v0,u1,v1]   # gridded photo or render, for reading mark coordinates
+bun run measure <name> --probe <view> --at "u,v;u,v"   # world points and object coordinates under frame positions of the render
 ```
 
 Before finishing any change, run: `bun run typecheck && bun run build`
@@ -32,7 +35,7 @@ Use `bun`/`bunx`, never `npm`/`npx`/`yarn`. The lockfile is `bun.lock`.
 |---|---|
 | `skills/<skill-name>/SKILL.md` | Agent skills. Plain folders; users copy or symlink them into `~/.claude/skills/` |
 | `.claude/skills` | Symlink to `skills/` so the skills load when an agent runs inside this repo |
-| `scripts/` | Helper tools the skills call. `score.ts` owns the scoring weights and completion threshold; `shot.ts` captures screenshots and console output |
+| `scripts/` | Helper tools the skills call. `score.ts` owns the scoring weights and completion threshold; `shot.ts` captures screenshots and console output; `measure.ts` owns the measuring tolerances, with `lens.ts` (camera projection and fitting) and `measure-page.ts` (code run in the viewer page) |
 | `docs/scoring.md` | Scoring criteria, anchors, reviewer protocol |
 | `src/main.ts` | The shared viewer: owns the renderer, canvas, camera, OrbitControls, render loop, and scene loading. Drag looks around from the camera's position; WASD fly, Shift/Control up/down, wheel forward/back, R resets to the scene's view |
 | `src/types.ts` | The scene module contract |
@@ -40,6 +43,7 @@ Use `bun`/`bunx`, never `npm`/`npx`/`yarn`. The lockfile is `bun.lock`.
 | `src/lib/` | Reusable scene helpers (lighting rigs, materials, procedural geometry). `layout.ts` is the rigid layout system for movable items; `bake.ts` caches slow procedural builders across reloads in dev |
 | `scenes/<name>/` | One generated scene: `refs/`, `brief.md`, `params.ts`, `scene.ts` (plus helper modules), `assets/`, `review-<n>.json` (pending reviews), `scores.json`, plus gitignored `shots/` (screenshots) and `rounds/r<N>/` (files saved by each scoring round; `rounds/pending/` is a review not yet scored) |
 | `scenes/<name>/layouts.md`, `decor/` | Optional: alternative furniture layouts of the scene (rules, layouts, tradeoffs) and the new pieces they add. `params.ts` exports `layoutSpec`; `original` is the scene as built and stays the default; others open with `?layout=<id>` |
+| `scenes/<name>/measure/` | Optional: marks on the reference photos (`<view>.json` per photo, `scene.json` for regions and defaults) that `bun run measure` compares the render against; format in `skills/scene-from-images/references/measuring.md` |
 | `scenes/<name>/<section>/` | Optional section of a large scene (a closet, a bed): its own modules and params, built and reviewed on its own through views named `<section>-<id>` |
 
 ## Scene workflow

@@ -18,6 +18,7 @@ Keep these in mind throughout. Each comes from several scenes.
 - **Materials is usually the lowest criterion**, and procedural noise is why. Plan for it at the start (step 3).
 - **Rounds with many changes teach nothing.** Every round that bundled five or more changes either regressed or couldn't say what helped.
 - **The user's scope outranks reviewer comments.** Reviewers don't know what the user asked you to leave out or has already approved.
+- **Reviewer scores don't track real changes.** On one apartment, two reviewers agreed within 0.5 in every round, yet the total wandered between 7.1 and 8.0 for ten rounds, and two rounds that removed real mesh overlaps scored lower. Measure what can be measured (step 2) and leave reviewers the rest.
 
 ## 1. Intake
 
@@ -34,6 +35,8 @@ Look at every image before writing code, and measure instead of estimating where
 - **Find where the light comes from**: direction, hardness, colour temperature, what is the brightest thing in frame, how dark the darkest region is.
 - **Several photos of one place:** work out the floor plan from the overlaps between photos before writing any code. Choose one hero photo (the widest, most representative view): its camera is the scene's `view` and the brief's `aspect`. Every other photo that shows something the hero can't see becomes a named view. Add a top-down `plan` view too; it matches no photo, but it is the fastest check on layout.
 - **Crop and brighten** dark regions of the reference. Full frames hide what is in the shadows.
+
+Then mark the photos for measuring (`references/measuring.md`): for each photo with a view, points on features you can place in the scene (corners, peaks, fixtures), the clean edges (skyline, horizon, a rug's edge) and a few colour patches. Marks need named objects to anchor to, so finish them once the blockout exists, and fit each view's camera from them instead of placing it by eye.
 
 Then write `brief.md` as `AGENTS.md` step 2 describes. Include the user's scope and omissions, the hero photo, and which photo each view matches. Re-read the brief against the render before you report; briefs written early have claimed things the scene never did.
 
@@ -61,7 +64,7 @@ Start or reuse the dev server per `AGENTS.md` step 4, then:
 3. **Subjects**, using the techniques chosen in step 3.
 4. **Materials and detail** last.
 
-Check each change with `bun run shot <name>` (add `--all` for a multi-view scene) and look at the image. Make side-by-side crops of reference and render for the region you are working on. When a number would settle it, measure: project a world point through `window.__3jays.camera` to see where it lands in the frame, or import a scene module under `bun` to print heights and normals.
+Check each change with `bun run shot <name>` (add `--all` for a multi-view scene) and look at the image. If the scene has marks, `bun run measure <name>` tells you what moved and by how much; read its overlay before reading the numbers. Make side-by-side crops of reference and render for the region you are working on. When a number would settle it, measure: project a world point through `window.__3jays.camera` to see where it lands in the frame, or import a scene module under `bun` to print heights and normals.
 
 If the scene has rules that must hold (no furniture overlaps, every core item present), check them in the scene and `console.warn` on failure. `bun run shot` exits 1 on warnings, so a broken rule fails the console gate without anyone having to notice it.
 
@@ -82,6 +85,7 @@ Expect a first score between 5 and 7. That is normal and not a reason to stop.
 
 Read the reviewers' evidence in `scores.json`, then:
 
+- **Start from the measured checks.** A failing check names a place and a distance, and it doesn't drift between rounds the way reviewer scores do. Fix those that are real model errors before tuning anything a reviewer judged. For how far to move something, use the printed moves, or `--solve` when several photos see the same things; see "Solving for moves" in `references/measuring.md`.
 - **Check surprising claims before acting.** Crop the reference and look. Reviewers insisted in four separate rounds that correctly oriented sheet stripes ran the wrong way. If the reference supports you, add the fact to the next reviewer prompt as context from the requester.
 - **Treat contradictions as noise.** When one reviewer says darker and the next says brighter, sample the pixels and trust the numbers. Don't chase hue across rounds; if it can't be settled from the photo, ask the user what colour the thing is.
 - **Look for the cause behind the comment.** "The TV faces the camera too much" was a wall 30 cm too shallow, not a camera fault. "Garments look like thin slabs" was a missing hanger twist.

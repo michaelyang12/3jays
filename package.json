@@ -11,7 +11,8 @@
     "shot": "bun scripts/shot.ts",
     "restore": "bun scripts/restore.ts",
     "layout": "bun scripts/layout.ts",
-    "fork": "bun scripts/fork.ts"
+    "fork": "bun scripts/fork.ts",
+    "measure": "bun scripts/measure.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

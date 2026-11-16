@@ -82,7 +82,7 @@ Your scenes stay local: `scenes/` is gitignored except for the bundled samples.
 
 | Skill | What it does |
 |---|---|
-| [`scene-from-images`](skills/scene-from-images/SKILL.md) | Builds a scene from reference images: studies them, writes the brief and scene, has independent reviewers score it against the references, and iterates. Also handles continuing a scene and splitting one into sections built by subagents. |
+| [`scene-from-images`](skills/scene-from-images/SKILL.md) | Builds a scene from reference images: studies them, writes the brief and scene, measures the render against marks on the references (positions, edges, colour and light), has independent reviewers score what can't be measured, and iterates. Also handles continuing a scene and splitting one into sections built by subagents. |
 | [`scene-redox`](skills/scene-redox/SKILL.md) | Rearranges or redecorates an existing scene without resizing anything: adds named layouts beside its original arrangement, makes every item movable, tries layouts with collision, clearance and floor-space checks, adds decor, and has reviewers judge the design. |
 
 ## Contributing

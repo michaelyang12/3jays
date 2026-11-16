@@ -53,6 +53,13 @@ Pass or fail, independent of the score. `bun run shot <name> --review` runs all 
 - `typecheck`: `bun run typecheck` passes.
 - `build`: `bun run build` passes.
 - `console`: the scene reaches `data-scene="ready"` with no console errors or warnings in headless Chrome, so the dev server must be running for `--review`.
+- `measure` (only for scenes with a `measure/` folder): at least `MEASURE_PASS` (85%) of the measured checks are within tolerance. See "Measured" below.
+
+## Measured
+
+Reviewers judge by eye, and one number per criterion mixes things that can be measured (where an object is, how big, the shape of a skyline, a wall's colour) with things that can't (whether bark reads as bark). `bun run measure <name>` measures the first kind against marks made once on each reference photo: points, edges and regions, compared in the frame through a camera fitted to the photo. `skills/scene-from-images/references/measuring.md` covers the marks and the checks.
+
+`bun run shot <name> --review` runs the measurements with the gates, and `bun run score` stores the summary in the round (`measured`: checks passed, total, and every check out of tolerance). Treat the failing checks the way you treat reviewer evidence: each is a concrete, located difference ("couch near-left corner 30 cm west of the photo's"). Unlike reviewer scores, they don't drift between rounds, so a change that moves a measured check is a real change.
 
 ## Reviewing
 

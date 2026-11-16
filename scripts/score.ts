@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fail, readBrief } from './brief'
 import { pendingDir, roundDir } from './rounds'
+import { MEASURE_PASS, type MeasureSummary } from './measure'
 import { freeze, REVIEW_FILE, type Freeze } from './shot'
 
 export const CRITERIA = ['composition', 'subjects', 'lighting', 'color', 'materials', 'atmosphere'] as const
@@ -55,6 +56,7 @@ interface Round {
   total: number
   capped: boolean
   gates: Record<string, boolean>
+  measured?: { passed: number; total: number; rate: number; off: string[] }
   status: 'complete' | 'in-progress'
 }
 
@@ -156,6 +158,9 @@ const round = history.length + 1
 const saved = roundDir(dir, round)
 const screenshots = frozen.screenshots.map((path) => path.replace(pending, saved))
 
+const measurePath = join(pending, 'shots', 'measure', 'summary.json')
+const measured: MeasureSummary | null = existsSync(measurePath) ? await Bun.file(measurePath).json() : null
+
 const record: Round = {
   round,
   date: new Date().toISOString(),
@@ -169,6 +174,16 @@ const record: Round = {
   total,
   capped: result.capped,
   gates,
+  ...(measured
+    ? {
+        measured: {
+          passed: measured.passed,
+          total: measured.total,
+          rate: measured.rate,
+          off: measured.views.flatMap((view) => view.checks.filter((check) => !check.pass).map((check) => `${view.view} ${check.kind} ${check.id}: ${check.detail}`)),
+        },
+      }
+    : {}),
   status,
 }
 history.push(record)
@@ -195,6 +210,7 @@ for (const key of criteria) {
 console.log(`${'total'.padEnd(width)}${' '.repeat(header.length)}  ${total.toFixed(1).padStart(6)}   (complete at ${COMPLETE_AT})`)
 if (result.capped) console.log(`  capped below ${COMPLETE_AT}: a criterion's median is under ${CAP_BELOW}`)
 for (const [gate, passed] of Object.entries(gates)) console.log(`gate ${gate.padEnd(10)} ${passed ? 'pass' : 'FAIL'}`)
+if (measured) console.log(`  measured: ${measured.passed}/${measured.total} checks within tolerance (${(measured.rate * 100).toFixed(0)}%, gate at ${(MEASURE_PASS * 100).toFixed(0)}%)`)
 if (!gates.console) console.log('  the scene must reach data-scene="ready" with no console errors or warnings')
 console.log(`status: ${status} (round ${round}, saved to ${saved})`)
 
