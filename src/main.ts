@@ -10,6 +10,7 @@ const layoutSpecs = import.meta.glob<{ layouts: Record<string, unknown>; initial
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 const overlay = document.querySelector<HTMLDivElement>('#overlay')!
+const loader = document.querySelector<HTMLDivElement>('#loader')!
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -87,6 +88,30 @@ function setStatus(status: 'loading' | 'ready' | 'error') {
   document.documentElement.dataset.scene = status
 }
 
+function showStage(label: string, progress?: number) {
+  loader.querySelector('.loader-stage')!.textContent = label
+  loader.classList.toggle('determinate', progress !== undefined)
+  if (progress !== undefined) loader.style.setProperty('--progress', String(progress))
+}
+
+// Scene builders run synchronously, so yield a frame after changing the label or it never paints.
+async function stage(label: string) {
+  showStage(label)
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+}
+
+function startLoader(name: string) {
+  loader.querySelector('.loader-name')!.textContent = name
+  const time = loader.querySelector('.loader-time')!
+  const timer = setInterval(() => {
+    if (document.documentElement.dataset.scene !== 'loading') return clearInterval(timer)
+    time.textContent = `${Math.floor(performance.now() / 1000)}s`
+  }, 250)
+  THREE.DefaultLoadingManager.onProgress = (_url, loaded, total) => {
+    if (document.documentElement.dataset.scene === 'loading') showStage(`Loading assets ${loaded}/${total}`, loaded / total)
+  }
+}
+
 function sceneList(): HTMLUListElement {
   const list = document.createElement('ul')
   for (const name of [...scenes.keys()].sort()) {
@@ -140,12 +165,15 @@ async function start(name: string, query: URLSearchParams) {
   }
 
   setStatus('loading')
+  startLoader(name)
   document.title = `${name} | 3jays`
   camera.position.set(4, 3, 6)
   controls.target.set(0, 0, 0)
 
   const ctx: SceneContext = { renderer, scene: new THREE.Scene(), camera, controls, query }
+  await stage('Loading modules')
   const [module] = await Promise.all([load(), openBakes(name)])
+  await stage('Building scene')
   const handle: SceneHandle = await module.default(ctx)
   pruneBakes()
 
@@ -160,6 +188,9 @@ async function start(name: string, query: URLSearchParams) {
   frameCamera(ctx, view)
   if (viewId) setView(viewId)
   pivotAtCamera()
+  await stage('Compiling shaders')
+  await renderer.compileAsync(ctx.scene, camera)
+  await stage('Rendering first frame')
   if (import.meta.env.DEV) Object.assign(window, { __3jays: { ...ctx, THREE, view: handle.view, views, setView } })
   window.addEventListener('keydown', (event) => {
     if (event.key === 'r' && !event.metaKey && !event.ctrlKey) {

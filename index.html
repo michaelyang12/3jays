@@ -6,9 +6,17 @@
     <title>3jays</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      if (new URLSearchParams(location.search).has('scene')) document.documentElement.dataset.scene = 'loading'
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <div id="loader" role="status" aria-live="polite">
+      <div class="loader-name"></div>
+      <div class="loader-bar"><div></div></div>
+      <div class="loader-meta"><span class="loader-stage">Loading viewer</span><span class="loader-time"></span></div>
+    </div>
     <div id="overlay" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
