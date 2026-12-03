@@ -43,6 +43,7 @@ interface PhotoNotes {
   camera?: { position: Vec3; target: Vec3; fov: number }
   lens?: Partial<Lens>
   hold?: FitParam[]
+  fov?: number
   points?: PointNote[]
   curves?: { id: string; region: string; edge: Edge; photo: UV[] }[]
   regions?: { id?: string; region: string; use?: 'outline' | 'sample'; photo: UV[] | UV[][] }[]
@@ -323,7 +324,8 @@ async function measureView(page: Page, name: string, view: string, notes: PhotoN
   let state = await aim(page, view, notes)
   let camera = toCamera(state)
   let lens: Lens = { ...NO_LENS, ...scene.lens, ...notes.lens }
-  const hold = [...(notes.hold ?? scene.hold ?? []), ...(scene.fov ? (['fov'] as FitParam[]) : [])]
+  const lensFov = notes.fov ?? scene.fov
+  const hold = [...(notes.hold ?? scene.hold ?? []), ...(lensFov ? (['fov'] as FitParam[]) : [])]
   const report: ViewReport = { view, photo: notes.photo, checks: [], marks: [], frame: { camera, lens, aspect: 0, hold }, overlay: join(outDir, `${view}.png`), problems: [] }
 
   const points = notes.points ?? []
@@ -336,7 +338,7 @@ async function measureView(page: Page, name: string, view: string, notes: PhotoN
   const fitPoints = points.filter((p) => p.fit && world.has(p.id))
 
   if (fit && fitPoints.length) {
-    const start = scene.fov ? { ...camera, fov: scene.fov } : camera
+    const start = lensFov ? { ...camera, fov: lensFov } : camera
     const result = fitCamera(fitPoints.map((p) => ({ world: world.get(p.id)!, photo: p.photo })), state.aspect, start, lens, hold)
     const depths = fitPoints.map((p) => project(result.camera, state.aspect, world.get(p.id)!).depth).sort((a, b) => a - b)
     const distance = round(depths[Math.floor(depths.length / 2)], 2)
